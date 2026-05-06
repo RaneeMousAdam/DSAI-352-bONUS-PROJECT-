@@ -1,0 +1,30 @@
+name: bottle_detection_app
+description: Offline bottle detection and scoring app using TFLite
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: '>=3.1.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  tflite_flutter: ^0.11.0
+  image_picker: ^1.1.2
+  video_player: ^2.9.2
+  ffmpeg_kit_flutter_new: ^4.1.0
+  image: ^4.3.0
+  path_provider: ^2.1.5
+  gallery_saver_plus: ^3.2.9
+  permission_handler: ^11.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/models/best_float32.tflite
+    - assets/models/labels.txt

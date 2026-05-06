@@ -1,0 +1,67 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+
+\geometry{margin=1in}
+
+\title{\textbf{Computer Vision Bonus Project} \\ \Large Offline Mobile Object Detection for Bottle Scoring}
+\author{Computer Vision Course}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This report details the design and implementation of a fully offline, edge-AI mobile application built using the Flutter framework. The objective of the application is to process user-uploaded videos of a toy car hitting bottles, detect the objects in every frame, track the hit order, overlay bounding boxes and the car's trajectory, and finally compute a total score. The system leverages a custom TensorFlow Lite (TFLite) object detection model running locally on the device, eliminating the need for cloud processing.
+\end{abstract}
+
+\section{Introduction}
+With the rapid advancement of edge computing, running Computer Vision models directly on mobile devices has become highly feasible. The goal of this bonus project is to build an Android application capable of parsing video frames, identifying dynamic object states (e.g., a bottle standing vs. a bottle fallen), and synthesizing an annotated video output. The primary challenge lies in executing this pipeline—frame extraction, model inference, object tracking, and video reassembly—efficiently on mobile hardware without relying on an external API.
+
+\section{Methodology}
+
+\subsection{Object Detection Model}
+A custom object detection model was trained and exported to the TensorFlow Lite (\texttt{.tflite}) format to ensure optimized on-device inference. 
+\begin{itemize}
+    \item \textbf{Input Shape:} $320 \times 320 \times 3$ (RGB images).
+    \item \textbf{Classes:} \texttt{Car}, \texttt{bottle} (standing), \texttt{fallen} (knocked down).
+    \item \textbf{Output Format:} The model includes an embedded Non-Maximum Suppression (NMS) layer, outputting a tensor of shape $[1, 300, 6]$, where the 6 elements correspond to $[x_{min}, y_{min}, x_{max}, y_{max}, \text{score}, \text{class\_id}]$.
+\end{itemize}
+
+\subsection{Application Architecture}
+The application is built using \textbf{Flutter} (Dart), allowing for reactive UI and isolate-based background processing. The core pipeline consists of:
+\begin{enumerate}
+    \item \textbf{Frame Extraction:} Utilizing \texttt{ffmpeg\_kit\_flutter\_new} to decompose the input MP4 video into sequential PNG frames.
+    \item \textbf{Inference:} Passing each frame through the \texttt{tflite\_flutter} interpreter. Bounding boxes are clamped, normalized, and drawn onto the frames using the \texttt{image} package.
+    \item \textbf{Scoring and Tracking:} Identifying unique bottles and determining the exact frame they transition from ``standing" to ``fallen".
+    \item \textbf{Video Synthesis:} Reassembling the annotated frames back into an MP4 video and saving it to the device's local gallery.
+\end{enumerate}
+
+\subsection{Algorithmic Tracking (The Scorer)}
+A significant challenge in this project was consistently tracking bottles across frames. Initially, \textbf{Intersection-over-Union (IoU)} was used. However, when a bottle gets hit, it transitions from a tall vertical rectangle to a flat horizontal rectangle. The IoU between a standing bottle and its fallen state is near zero, causing the system to mistakenly count the fallen bottle as a brand-new object (artificially inflating the score).
+
+To solve this, the tracker was rewritten to use \textbf{Centroid Distance Tracking}. The center coordinates $(c_x, c_y)$ of the bounding boxes are calculated. If the centroid of a newly fallen bottle falls within a defined distance threshold (e.g., $15\%$ of the frame dimension) of a previously recorded standing bottle, it is identified as the \textit{same} bottle.
+
+\begin{equation}
+    Distance = \sqrt{(c_{x1} - c_{x2})^2 + (c_{y1} - c_{y2})^2}
+\end{equation}
+
+\section{Implementation Features}
+\begin{itemize}
+    \item \textbf{Car Trajectory Path:} The center coordinates of the `Car` class are stored across sequential frames. A continuous cyan polyline trail is drawn onto the annotated frames to visualize the exact route the car traveled.
+    \item \textbf{Isolate Processing:} All heavy computations (image resizing, tensor allocation, drawing) are executed in a background Dart Isolate, ensuring the UI remains highly responsive with a smooth progress indicator.
+    \item \textbf{Ranked Hit Order:} The algorithm tracks the specific frame index where each bottle first transitions to the \texttt{fallen} state, allowing the app to output a sorted leaderboard of hits (e.g., 1st Hit: Bottle \#3, 2nd Hit: Bottle \#1).
+\end{itemize}
+
+\section{Conclusion}
+The completed Flutter application successfully bridges Computer Vision and mobile development. It accurately decodes video, tracks objects despite drastic shape deformations during state changes (falling), and synthesizes a highly detailed annotated output video. The project demonstrates the viability and efficiency of localized, 100\% offline edge-AI processing on modern smartphones.
+
+\end{document}

@@ -1,0 +1,22 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+.idea/
+*.iml
+.vscode/
+
+# Flutter/Dart/Pub
+bottle_detection_app/.dart_tool/
+bottle_detection_app/.flutter-plugins
+bottle_detection_app/.flutter-plugins-dependencies
+bottle_detection_app/.pub-cache/
+bottle_detection_app/.pub/
+bottle_detection_app/build/
+bottle_detection_app/flutter_export_environment.sh
